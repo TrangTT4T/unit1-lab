@@ -53,6 +53,18 @@ Without `.env`, every scenario is skipped and the run says which variables to se
 
 Swag Labs has six demo accounts; four of them have defects on purpose, for practice. `behave -D account=<name>` (or `account` in `behave.ini`) makes `Given the customer is logged in` and the login smoke scenario use that account; its username goes in `.env` (see `.env.example`). The other login scenarios always use the standard and the locked-out accounts.
 
+Run on 2026-11-27 (30 scenarios each):
+
+| Account (`-D account=`) | Result | What the failing scenarios show |
+| --- | --- | --- |
+| `standard-user` (default) | 30 passed | — |
+| `performance-glitch-user` | 30 passed | the login takes several seconds; the explicit waits absorb it |
+| `visual-user` | 22 passed, 6 failed, 2 errors | the products page shows wrong prices (e.g. Bike Light not $9.99), so price sorting is wrong too; cart and checkout totals stay right |
+| `error-user` | 22 passed, 1 failed, 7 errors | sorting opens an alert "Sorting is broken! This error has been reported to Backtrace."; only some products can be added; Remove on the products page does nothing; the product page has no description; the last name field takes no text yet the form goes on; Finish does not complete the order |
+| `problem-user` | 18 passed, 8 failed, 4 errors | sorting does nothing; a product name opens the wrong product page ("ITEM NOT FOUND"); some products cannot be added (from the list or the product page); Remove on the products page does nothing; typing the last name overwrites the first name, so checkout never passes the information form |
+
+An "error" is a step that ended in an exception (a timeout, an unexpected alert) rather than a failed assertion; behave counts it apart and the run still saves its screenshot.
+
 **Chrome's password manager is switched off** in `tests/environment.py`: after a login with the demo password, Chrome may open its "password found in a data breach" dialog, which silently swallows the next clicks (Logout, Continue …). Playwright's browsers have it off already.
 
 ## Known defect
