@@ -2,6 +2,8 @@
 
 behave (Cucumber for Python) + Selenium WebDriver · Application under test: https://sauce-demo.myshopify.com · Code: this repository
 
+> **Note for unit1-lab:** this document is the Day 1–4 analysis and design written for the Shopify demo store (sauce-demo.myshopify.com). The code of this repository now tests **Swag Labs** (https://www.saucedemo.com), because the Shopify store's bot check stopped the browser tests; the method (risks, Gherkin, steps, hooks, tags, reports, review) is the same. The current features, tags and run commands are in the README.
+
 Unit 1 goes from risk analysis to a reviewed, runnable BDD framework: Day 1 decides what to automate, Day 2 builds the framework, Day 3 completes the executable specifications with traceable reports, Day 4 reviews and improves it.
 
 | Day | Content | LO | Delivery | Minutes | Format |

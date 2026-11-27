@@ -1,42 +1,39 @@
 from behave import then, when
-from pages import CatalogPage, ProductPage
+from pages import BasePage, InventoryPage, ProductPage
 from helper_utility.helpers import Helper
 
 
-@when("the customer browses the full catalog")
-def open_catalog(context):
-    Helper.create_page_object(context, CatalogPage).open_page()
-
-
-@then('the product "{name}" should be listed at its catalog price')
-def verify_catalog_price(context, name):
-    data = Helper.get_product_from_dataset(context, name)
-    text = Helper.create_page_object(context, CatalogPage).get_product_tile_text(data["path-name"])
-    assert name in text, f"Tile for {name!r} not found, got: {text!r}"
-    assert data["price"] in text, f"Expected {data['price']} for {name}, tile says: {text!r}"
-
-
-@then('the product "{name}" should be shown as "{status}"')
-def verify_catalog_stock_status(context, name, status):
+@then('the product "{name}" should be listed with its description and price')
+def verify_product_listed(context, name):
     product = Helper.get_product_from_dataset(context, name)
-    text = Helper.create_page_object(context, CatalogPage).get_product_tile_text(product["path-name"])
-    sold_out = "sold out" in text.lower()
-    assert sold_out == (status == "sold out"), f"{name} expected {status!r}, tile says: {text!r}"
+    text = Helper.create_page_object(context, InventoryPage).get_product_card_text(name)
+    assert product["description"] in text, f"Card of {name!r} does not show its description: {text!r}"
+    assert product["price"] in text, f"Expected {product['price']} for {name}, card says: {text!r}"
 
 
-@then('the product page should show the name "{name}"')
-def verify_product_page_name(context, name):
-    actual = Helper.create_page_object(context, ProductPage).get_product_name()
-    assert actual.strip() == name, f"Expected title {name!r}, found {actual!r}"
+@when('the customer sorts the products by "{option}"')
+def sort_products(context, option):
+    Helper.create_page_object(context, InventoryPage).sort_products(option)
 
 
-@then('the product page should show the price "{price}"')
-def verify_product_page_price(context, price):
-    page_text = Helper.create_page_object(context, ProductPage).get_page_text()
-    assert price in page_text, f"Price {price} not shown on product page"
+@then("the products should be sorted by {sort_by} in {order} order")
+def verify_products_sorted(context, sort_by, order):
+    inventory = Helper.create_page_object(context, InventoryPage)
+    descending = order == "descending"
+    if sort_by == "name":
+        actual = inventory.get_product_names()
+        expected = sorted(context.products, reverse=descending)
+    else:  # two products share a price, so the prices are compared, not the names
+        actual = inventory.get_product_prices()
+        expected = sorted((BasePage.money_to_float(p["price"]) for p in context.products.values()), reverse=descending)
+    assert actual == expected, f"Sorted by {sort_by} {order}: expected {expected}, found {actual}"
 
 
-@then("the customer should not be able to add it to the cart")
-def verify_product_cannot_be_added(context):
+@then('the product page should show "{name}" with its description and price')
+def verify_product_page(context, name):
+    product = Helper.get_product_from_dataset(context, name)
     product_page = Helper.create_page_object(context, ProductPage)
-    assert not product_page.can_add_to_cart(), "Sold-out product can still be added to the cart"
+    assert product_page.get_product_name() == name, f"Name is {product_page.get_product_name()!r}"
+    assert product_page.get_product_description() == product["description"], "Wrong description"
+    assert product_page.get_product_price() == product["price"], (
+        f"Price is {product_page.get_product_price()!r}, expected {product['price']!r}")

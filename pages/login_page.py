@@ -2,19 +2,32 @@ from .base_page import BasePage
 
 
 class LoginPage(BasePage):
-    path = "/account/login"
+    path = "/"
 
     ############################################################################
-    # Password reset methods
+    # Login methods
     ############################################################################
-    def click_forgot_password(self):
-        self.click_element(self._forgot_password_link)
+    def login(self, username: str, password: str):
+        self.type_text(self._username, username)
+        self.type_text(self._password, password, secret=True)
+        self.click_element(self._login_button)
 
-    def is_password_reset_form_shown(self) -> bool:
-        """Wait until the password-reset form is visible."""
-        self.element_should_be_visible(self._reset_form, "The password-reset form is not shown")
+    def login_and_wait_for_products(self, username: str, password: str):
+        self.login(username, password)
+        self.wait_until_url_contains("/inventory.html")
+
+    def is_login_form_shown(self) -> bool:
+        """Wait until the login form is visible."""
+        self.element_should_be_visible(self._login_button, "The login form is not shown")
         return True
 
+    def get_error_message(self) -> str:
+        """The red error under the form, e.g. "Epic sadface: Username is required"."""
+        return self.get_element_text(self._error)
+
     # --- Locators -------------------------------------------------------------
-    _forgot_password_link = "//a[normalize-space()='Forgot your password?']"
-    _reset_form = "//form[contains(@action,'/account/recover')]"
+    # Login form
+    _username = "//*[@data-test='username']"
+    _password = "//*[@data-test='password']"
+    _login_button = "//*[@data-test='login-button']"
+    _error = "//*[@data-test='error']"

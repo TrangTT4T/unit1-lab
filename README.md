@@ -1,23 +1,34 @@
-# Sauce Demo – Unit 1: BDD Automation Design and Framework Practices
+# Swag Labs – Unit 1 lab: BDD Automation Design and Framework Practices
 
-behave (Cucumber for Python) + Selenium WebDriver · Application under test: https://sauce-demo.myshopify.com
+behave (Cucumber for Python) + Selenium WebDriver · Application under test: https://www.saucedemo.com (Swag Labs)
 
 Plain BDD Cucumber project: Gherkin features, step definitions, hooks, Page Objects and `behave.ini`; everything runs with the `behave` command.
 
+This lab is the code of [ATEST03-unit1](https://github.com/TrangTT4T/ATEST03-unit1) moved from the Shopify demo store (sauce-demo.myshopify.com) to Swag Labs. The Shopify store's Cloudflare check ("Verify you are human", "Just a moment...") and rate limit stopped the browser tests on some networks, and a bot check is never bypassed; Swag Labs is a demo shop made for test automation, with `data-test` attributes on its elements and the demo accounts listed on its login page.
+
 ```text
-ATEST03-unit1/
-├── behave.ini                  # default tags, userdata (base_url, browser)
+unit1-lab/
+├── behave.ini                  # userdata (base_url, browser), reports, default tags (not @known_defect)
 ├── requirements.txt
-├── pages/                      # Selenium Page Objects 
-├── tests/                      # everything behave runs 
-│   ├── features/               # Gherkin specs
-│   ├── steps/                  # Step run for functions
-│   └── environment.py          # hooks
-├── dataset/products.json       # test data
+├── .env.example                # the demo account variables; copy to .env (git ignores .env: never pushed)
+├── pages/                      # Selenium Page Objects: login, inventory (products), product, cart, 3 checkout pages
+├── tests/                      # everything behave runs
+│   ├── features/               # Gherkin specs: login, product, cart, checkout
+│   ├── steps/                  # step definitions, one file per area
+│   └── environment.py          # hooks: browser per scenario, accounts from .env, screenshot on failure
+├── dataset/products.json       # test data: the 6 products (id, price, description)
 ├── helper_utility/
-│   └── helpers.py              
-└── reports/                    # generated report 
+│   └── helpers.py              # Helper: by_locator(), products, accounts, made-up data (Faker)
+├── html_report.py              # readable HTML report
+└── reports/                    # generated report (not committed)
 ```
+
+| Feature | Requirement tag | Risk | Scenarios |
+| --- | --- | --- | --- |
+| `login.feature` | `@secure_login` | High | log in, 5 rejected logins (unknown user, wrong password, locked-out user, missing username, missing password), log out |
+| `product.feature` | `@browse_catalog`, `@product_details` | High (sorting Medium) | the 6 products with description and price, 4 sort orders, product page |
+| `cart.feature` | `@add_to_cart`, `@update_cart` | Critical | add one, add several, add from the product page, remove in the cart, remove on the products page |
+| `checkout.feature` | `@checkout` | Critical | complete an order, item total / tax / total, 3 required fields |
 
 ## Run
 
@@ -25,10 +36,18 @@ Requires **Python 3.12**: the version in `.python-version`.
 
 ```bash
 pip install -r requirements.txt
+cp .env.example .env                # fill in the demo accounts shown on https://www.saucedemo.com
 behave --dry-run                    # every step implemented
-behave                              # run all + write report 
-behave -D headless=false            # run all with browser + write report 
-behave --tags=@smoke                # smoke only 
-behave --tags=@checkout             # every scenario feature checkout
+behave                              # run all + write report: 30 scenarios
+behave -D headless=false            # run all with browser + write report
+behave --tags=@smoke                # smoke only: log in, add to cart, complete an order
+behave --tags=@checkout             # every scenario of feature checkout
+behave --tags=@known_defect         # finding F1 only (fails until Swag Labs fixes it)
 behave -f allure_behave.formatter:AllureFormatter -o reports/allure-results -f progress     # Allure results, default is report html
 ```
+
+Without `.env`, every scenario is skipped and the run says which variables to set. No account is written in a file that goes to GitHub: the demo accounts come from `.env`, the wrong logins and the checkout customer are made up by Faker for every run.
+
+## Known defect
+
+**F1 — Reset App State leaves the buttons as "Remove":** after Reset App State (side menu) the cart is empty, but the product's button still says "Remove". The scenario `Reset App State empties the cart and resets the buttons` states the expected behaviour and is tagged `@known_defect`, which `behave.ini` excludes by default; `behave --tags=@known_defect` shows it failing.

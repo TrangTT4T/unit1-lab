@@ -6,13 +6,12 @@ from selenium.common.exceptions import (
     TimeoutException,
 )
 from selenium.webdriver.support import expected_conditions as EC
-from selenium.webdriver.support.ui import WebDriverWait
-from urllib.parse import quote
+from selenium.webdriver.support.ui import Select, WebDriverWait
 from helper_utility.helpers import Helper
 
 
 class BasePage:
-    MONEY_PATTERN = re.compile(r"£\s?([\d,]+\.\d{2})")  # a text pattern, not a locator
+    MONEY_PATTERN = re.compile(r"\$\s?([\d,]+\.\d{2})")  # a text pattern, not a locator
 
     def __init__(self, driver, base_url: str, timeout: int = 10):
         self.driver = driver
@@ -28,19 +27,19 @@ class BasePage:
     @staticmethod
     def money_to_float(text: str) -> float:
         """
-        :param text: text with £ amount in it
+        :param text: text with a $ amount in it, e.g. "Item total: $29.99"
         :return: the amount as a float
         """
         match = BasePage.MONEY_PATTERN.search(text)
         if not match:
-            raise ValueError(f"No £ amount found in: {text!r}")
+            raise ValueError(f"No $ amount found in: {text!r}")
         return float(match.group(1).replace(",", ""))
 
     ############################################################################
     # Navigation methods
     ############################################################################
     def open_page(self, path: str | None = None):
-        """Go to ``path`` on the store
+        """Go to ``path`` on the shop
         :param path: path name after the domain
         """
         target = path if path is not None else getattr(self.__class__, "path", "")
@@ -49,7 +48,11 @@ class BasePage:
         self.driver.get(url)
 
     def wait_until_url_contains(self, fragment: str, timeout: int | None = None):
-        """Wait until the address contains ``fragment``, for example "/cart"."""
+        """Wait until the address contains ``fragment``, for example "/cart.html".
+
+        Swag Labs is a single-page app: a click changes the address without loading a new page,
+        so the pages wait for the address, not for a page load.
+        """
         self.wait_until(
             EC.url_contains(fragment),
             f"URL never contained {fragment!r} (now {self.driver.current_url})",
@@ -93,11 +96,6 @@ class BasePage:
         self.wait_until(EC.element_to_be_clickable(self._helper.by_locator(locator)),
                         f"Element {locator!r} never became clickable", timeout).click()
 
-    def click_and_wait_for_new_page(self, locator: str):
-        old_page = self.find_element(self._page)
-        self.click_element(locator)
-        self.wait_until(EC.staleness_of(old_page), f"Clicking {locator!r} did not load a new page")
-
     def type_text(self, locator: str, text: str, clear: bool = True, secret: bool = False):
         """Type ``text`` into a field
         :param locator: XPath locator of the input
@@ -113,9 +111,13 @@ class BasePage:
         element.send_keys(text)
         return element
 
+    def select_option(self, locator: str, label: str):
+        """Choose the option with the visible text ``label`` in a drop-down list."""
+        self.logger.info("Select %r in %s", label, locator)
+        Select(self.find_element(locator)).select_by_visible_text(label)
+
     ############################################################################
     # Wait and read methods
-    # Scope: Every page > element state and text
     ############################################################################
     def wait_until(self, condition, message: str, timeout: int | None = None):
         wait = self.wait if timeout is None else WebDriverWait(self.driver, timeout)
@@ -140,9 +142,9 @@ class BasePage:
         except StaleElementReferenceException:
             return False
 
-    def get_page_text(self) -> str:
-        """All visible text of the page."""
-        return self.get_element_text(self._page_body)
+    def get_texts(self, locator: str) -> list[str]:
+        """The text of every element matching ``locator``, in page order."""
+        return [element.text.strip() for element in self.find_elements(locator)]
 
     def is_element_visible(self, locator: str, timeout: int = 0) -> bool:
         """True when the element is visible
@@ -164,44 +166,68 @@ class BasePage:
         if not self.is_element_visible(locator, self.timeout):
             raise AssertionError(error_msg or f"Element {locator!r} is not visible")
 
-    def element_should_contain_text(self, locator: str, text: str, error_msg: str | None = None):
+    def element_should_have_text(self, locator: str, text: str, error_msg: str | None = None):
+        """Wait until the element's text is exactly ``text``."""
         try:
-            self.wait_until(EC.text_to_be_present_in_element(self._helper.by_locator(locator), text), "")
+            self.wait_until(partial(self.element_text_is, locator, text), "")
         except TimeoutException:
-            matches = self.find_elements(locator)
-            actual = matches[0].text if matches else "<no element>"
-            raise AssertionError(error_msg or f"Element {locator!r} shows {actual!r}, expected to contain {text!r}")
+            actual = self.first_match_text_if_shown(locator) or "<no element>"
+            raise AssertionError(error_msg or f"Element {locator!r} shows {actual!r}, expected {text!r}")
+
+    def element_text_is(self, locator: str, text: str, driver=None) -> bool:
+        return self.first_match_text_if_shown(locator) == text
 
     ############################################################################
     # Header methods
     ############################################################################
-    def get_header_cart_count(self) -> int:
-        return self.wait_until(self.header_cart_count_if_shown, "The header never showed a cart count")
+    def get_cart_badge_count(self) -> int:
+        """The number on the cart icon, 0 when the cart is empty (the badge is then absent)."""
+        badges = self.find_elements(self._cart_badge)
+        return int(badges[0].text) if badges else 0
 
-    def header_cart_count_if_shown(self, driver=None) -> int | bool:
-        try:
-            text = " ".join(link.get_attribute("textContent") or "" for link in self.find_elements(self._header_cart_link))
-        except StaleElementReferenceException:
-            return False
-        match = re.search(r"\((\d+)\)", text)
-        return int(match.group(1)) if match else False
+    def cart_badge_should_show(self, count: int):
+        """Wait until the cart icon shows ``count`` (0: no badge)."""
+        if count == 0:
+            self.wait_until(EC.invisibility_of_element_located(self._helper.by_locator(self._cart_badge)),
+                            "The cart badge is still shown")
+        else:
+            self.element_should_have_text(self._cart_badge, str(count))
 
-    def open_search_results(self, keyword: str):
-        self.driver.get(f"{self.base_url}/search?type=product&q={quote(keyword)}")
-        self.wait_until(
-            self.is_search_page_loaded,
-            f"Search results for {keyword!r} never loaded (now {self.driver.current_url})",
-        )
-        if "Verify you are human" in (self.driver.title or ""):
-            raise AssertionError(
-                "Cloudflare asked to verify a human, so the search page did not open"
-            )
+    def open_cart(self):
+        """Click the cart icon, unless the cart page is already open (a second click re-renders the list)."""
+        if "/cart.html" in self.driver.current_url:
+            return
+        self.click_element(self._cart_link)
+        self.wait_until_url_contains("/cart.html")
 
-    def is_search_page_loaded(self, driver) -> bool:
-        return self.is_element_present(self._search_banner) or "Verify you are human" in (driver.title or "")
+    def get_page_title(self) -> str:
+        """The title under the header, e.g. "Products", "Your Cart"."""
+        return self.get_element_text(self._page_title)
+
+    ############################################################################
+    # Menu methods
+    ############################################################################
+    def logout(self):
+        self.click_element(self._menu_button)
+        self.click_element(self._logout_link)
+        self.wait_until(self.is_login_page_url, "Logout did not return to the login page")
+
+    def is_login_page_url(self, driver) -> bool:
+        """True when the address is the root of the shop, where the login page is."""
+        return driver.current_url.rstrip("/") == self.base_url
+
+    def reset_app_state(self):
+        self.click_element(self._menu_button)
+        self.click_element(self._reset_link)
+        self.click_element(self._close_menu_button)
 
     # --- Locators -------------------------------------------------------------
-    _page = "//html"
-    _page_body = "//body"
-    _header_cart_link = "//a[contains(normalize-space(),'My Cart')]"
-    _search_banner = "//*[@id='keyword']"
+    # Header
+    _page_title = "//*[@data-test='title']"
+    _cart_link = "//*[@data-test='shopping-cart-link']"
+    _cart_badge = "//*[@data-test='shopping-cart-badge']"
+    # Side menu
+    _menu_button = "//*[@id='react-burger-menu-btn']"
+    _close_menu_button = "//*[@id='react-burger-cross-btn']"
+    _logout_link = "//*[@data-test='logout-sidebar-link']"
+    _reset_link = "//*[@data-test='reset-sidebar-link']"

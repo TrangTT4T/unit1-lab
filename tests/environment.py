@@ -10,6 +10,7 @@ import re
 from pathlib import Path
 import sys
 
+from dotenv import load_dotenv
 from selenium import webdriver
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -17,6 +18,7 @@ sys.path.insert(0, str(ROOT))  # makes pages/ and helper_utility/ importable fro
 
 REPORTS = ROOT / "reports"
 SCREENSHOTS = REPORTS / "screenshots"
+ACCOUNT_VARIABLES = ("SWAG_USERNAME", "SWAG_LOCKED_OUT_USERNAME", "SWAG_PASSWORD")
 
 
 def _make_driver(browser: str, headless: bool):
@@ -30,11 +32,6 @@ def _make_driver(browser: str, headless: bool):
         options.add_argument("--headless=new")
     options.add_argument("--window-size=1366,900")
     options.add_argument("--disable-dev-shm-usage")
-    # The infobar "controlled by automated test software" makes Cloudflare show
-    # "Verify you are human" on /search. These options remove that flag.
-    options.add_experimental_option("excludeSwitches", ["enable-automation"])
-    options.add_experimental_option("useAutomationExtension", False)
-    options.add_argument("--disable-blink-features=AutomationControlled")
     if os.getenv("CI") or (hasattr(os, "geteuid") and os.geteuid() == 0):
         options.add_argument("--no-sandbox")  # needed in Docker/CI containers running as root
     driver_path = os.getenv("CHROMEDRIVER_PATH")
@@ -47,12 +44,20 @@ def _make_driver(browser: str, headless: bool):
 
 def before_all(context):
     userdata = context.config.userdata
-    context.base_url = os.getenv("BASE_URL", userdata.get("base_url", "https://sauce-demo.myshopify.com"))
+    context.base_url = os.getenv("BASE_URL", userdata.get("base_url", "https://www.saucedemo.com"))
     context.browser_name = os.getenv("BROWSER", userdata.get("browser", "chrome"))
     context.headless = os.getenv("HEADLESS", userdata.get("headless", "true")).lower() == "true"
     context.timeout = int(userdata.get("timeout", "10"))
     with open(ROOT / "dataset" / "products.json", encoding="utf-8") as fh:  # same file in the Unit 2 repo
         context.products = json.load(fh)["products"]
+    # The Swag Labs demo accounts live in .env (git ignores it): never in a file that goes to GitHub.
+    load_dotenv(ROOT / ".env")
+    context.missing_account_variables = [name for name in ACCOUNT_VARIABLES if not os.getenv(name)]
+    password = os.getenv("SWAG_PASSWORD", "")
+    context.accounts = {
+        "standard-user": {"username": os.getenv("SWAG_USERNAME", ""), "password": password},
+        "locked-out-user": {"username": os.getenv("SWAG_LOCKED_OUT_USERNAME", ""), "password": password},
+    }
     SCREENSHOTS.mkdir(parents=True, exist_ok=True)
     # Page objects log every open/click/type and every timeout ("Element '...' not found").
     # behave captures this output and prints it under the failed scenario only.
@@ -64,17 +69,13 @@ def before_all(context):
 
 
 def before_scenario(context, scenario):
-    # One fresh browser per scenario = clean cookies = an empty cart (independence).
+    if context.missing_account_variables:  # every scenario logs in: say what to set instead of failing
+        scenario.skip(f"Set {', '.join(context.missing_account_variables)} in .env "
+                      f"(copy .env.example; the values are on the Swag Labs login page)")
+        return
+    # One fresh browser per scenario = clean cookies and localStorage = logged out, empty cart (independence).
     context.driver = _make_driver(context.browser_name, context.headless)
     context.driver.implicitly_wait(0)  # explicit waits only
-    try:
-        # Cloudflare treats navigator.webdriver as a bot. Hide it before the first page loads.
-        context.driver.execute_cdp_cmd(
-            "Page.addScriptToEvaluateOnNewDocument",
-            {"source": "Object.defineProperty(navigator, 'webdriver', {get: () => undefined})"},
-        )
-    except Exception:
-        pass
 
 
 def after_step(context, step):

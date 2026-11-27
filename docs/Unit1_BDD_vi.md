@@ -2,6 +2,8 @@
 
 behave (Cucumber cho Python) + Selenium WebDriver · Website kiểm thử: https://sauce-demo.myshopify.com · Code: chính repo này
 
+> **Ghi chú cho unit1-lab:** tài liệu này là phần phân tích và thiết kế Day 1–4 viết cho store demo Shopify (sauce-demo.myshopify.com). Code trong repo này giờ test **Swag Labs** (https://www.saucedemo.com), vì lớp kiểm tra chống bot của store Shopify chặn các test trình duyệt; cách làm (rủi ro, Gherkin, step, hook, tag, báo cáo, review) vẫn giữ nguyên. Feature, tag và lệnh chạy hiện tại nằm trong README.
+
 Unit 1 đi từ phân tích rủi ro tới một framework BDD chạy được và đã được review: Day 1 quyết định automate gì, Day 2 dựng framework, Day 3 hoàn thiện đặc tả chạy được kèm báo cáo truy vết, Day 4 review và cải tiến.
 
 | Day | Nội dung | LO | Hình thức | Phút | Format |
