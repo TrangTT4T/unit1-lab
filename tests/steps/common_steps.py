@@ -9,11 +9,12 @@ def open_login_page(context):
 
 
 @given("the customer is logged in")
-def log_in_as_standard_user(context):
-    standard_user = Helper.get_account(context, "standard-user")
+def log_in_as_chosen_account(context):
+    """Log in as the account of this run: behave -D account=<name> (default standard-user)."""
+    account = Helper.get_account(context, context.account)
     login = Helper.create_page_object(context, LoginPage)
     login.open_page()
-    login.login_and_wait_for_products(standard_user["username"], standard_user["password"])
+    login.login_and_wait_for_products(account["username"], account["password"])
 
 
 @when('the customer opens the product page of "{name}"')

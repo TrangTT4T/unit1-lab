@@ -18,7 +18,16 @@ sys.path.insert(0, str(ROOT))  # makes pages/ and helper_utility/ importable fro
 
 REPORTS = ROOT / "reports"
 SCREENSHOTS = REPORTS / "screenshots"
-ACCOUNT_VARIABLES = ("SWAG_USERNAME", "SWAG_LOCKED_OUT_USERNAME", "SWAG_PASSWORD")
+# Every Swag Labs demo account (listed on its login page) and the .env variable that holds its username.
+ACCOUNT_VARIABLES = {
+    "standard-user": "SWAG_USERNAME",
+    "locked-out-user": "SWAG_LOCKED_OUT_USERNAME",
+    "problem-user": "SWAG_PROBLEM_USERNAME",
+    "performance-glitch-user": "SWAG_PERFORMANCE_GLITCH_USERNAME",
+    "error-user": "SWAG_ERROR_USERNAME",
+    "visual-user": "SWAG_VISUAL_USERNAME",
+}
+REQUIRED_ACCOUNTS = ("standard-user", "locked-out-user")  # used by the login scenarios whatever the account is
 
 
 def _make_driver(browser: str, headless: bool):
@@ -32,6 +41,14 @@ def _make_driver(browser: str, headless: bool):
         options.add_argument("--headless=new")
     options.add_argument("--window-size=1366,900")
     options.add_argument("--disable-dev-shm-usage")
+    # Chrome's password manager: after a login with a known demo password ("secret_sauce") Chrome may open
+    # its "password found in a data breach" dialog, which swallows the next clicks (Logout, Continue ...)
+    # with no error. Playwright's browsers have it off; switch it off here too.
+    options.add_experimental_option("prefs", {
+        "credentials_enable_service": False,
+        "profile.password_manager_enabled": False,
+        "profile.password_manager_leak_detection": False,
+    })
     if os.getenv("CI") or (hasattr(os, "geteuid") and os.geteuid() == 0):
         options.add_argument("--no-sandbox")  # needed in Docker/CI containers running as root
     driver_path = os.getenv("CHROMEDRIVER_PATH")
@@ -52,12 +69,17 @@ def before_all(context):
         context.products = json.load(fh)["products"]
     # The Swag Labs demo accounts live in .env (git ignores it): never in a file that goes to GitHub.
     load_dotenv(ROOT / ".env")
-    context.missing_account_variables = [name for name in ACCOUNT_VARIABLES if not os.getenv(name)]
+    # The account the shopping scenarios log in as: behave -D account=problem-user (default standard-user)
+    context.account = os.getenv("ACCOUNT", userdata.get("account", "standard-user"))
+    if context.account not in ACCOUNT_VARIABLES:
+        raise ValueError(f"Unknown account {context.account!r}: use one of {sorted(ACCOUNT_VARIABLES)}")
+    needed = sorted({*REQUIRED_ACCOUNTS, context.account})
+    context.missing_account_variables = [ACCOUNT_VARIABLES[name] for name in needed
+                                         if not os.getenv(ACCOUNT_VARIABLES[name])]
+    context.missing_account_variables += [] if os.getenv("SWAG_PASSWORD") else ["SWAG_PASSWORD"]
     password = os.getenv("SWAG_PASSWORD", "")
-    context.accounts = {
-        "standard-user": {"username": os.getenv("SWAG_USERNAME", ""), "password": password},
-        "locked-out-user": {"username": os.getenv("SWAG_LOCKED_OUT_USERNAME", ""), "password": password},
-    }
+    context.accounts = {name: {"username": os.getenv(variable, ""), "password": password}
+                        for name, variable in ACCOUNT_VARIABLES.items()}
     SCREENSHOTS.mkdir(parents=True, exist_ok=True)
     # Page objects log every open/click/type and every timeout ("Element '...' not found").
     # behave captures this output and prints it under the failed scenario only.
@@ -79,7 +101,7 @@ def before_scenario(context, scenario):
 
 
 def after_step(context, step):
-    if step.status == "failed" and getattr(context, "driver", None):
+    if step.status in ("failed", "error") and getattr(context, "driver", None):  # error: an exception, e.g. a timeout
         name = re.sub(r"[^\w-]+", "_", f"{context.scenario.name}_{step.name}")[:120]
         path = SCREENSHOTS / f"{name}.png"
         context.driver.save_screenshot(str(path))

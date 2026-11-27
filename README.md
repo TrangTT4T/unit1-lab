@@ -43,10 +43,17 @@ behave -D headless=false            # run all with browser + write report
 behave --tags=@smoke                # smoke only: log in, add to cart, complete an order
 behave --tags=@checkout             # every scenario of feature checkout
 behave --tags=@known_defect         # finding F1 only (fails until Swag Labs fixes it)
+behave -D account=problem-user      # the same scenarios as another demo account (see below)
 behave -f allure_behave.formatter:AllureFormatter -o reports/allure-results -f progress     # Allure results, default is report html
 ```
 
 Without `.env`, every scenario is skipped and the run says which variables to set. No account is written in a file that goes to GitHub: the demo accounts come from `.env`, the wrong logins and the checkout customer are made up by Faker for every run.
+
+## Other demo accounts
+
+Swag Labs has six demo accounts; four of them have defects on purpose, for practice. `behave -D account=<name>` (or `account` in `behave.ini`) makes `Given the customer is logged in` and the login smoke scenario use that account; its username goes in `.env` (see `.env.example`). The other login scenarios always use the standard and the locked-out accounts.
+
+**Chrome's password manager is switched off** in `tests/environment.py`: after a login with the demo password, Chrome may open its "password found in a data breach" dialog, which silently swallows the next clicks (Logout, Continue …). Playwright's browsers have it off already.
 
 ## Known defect
 

@@ -8,8 +8,8 @@ Feature: Customer login
     Given the customer is on the login page
 
   @high @smoke @secure_login
-  Scenario: Standard user logs in and sees the products
-    When the customer logs in as "standard-user"
+  Scenario: Customer logs in and sees the products
+    When the customer logs in with the account of this run
     Then the products page should be shown
 
   @high @negative @regression @secure_login

@@ -9,6 +9,11 @@ def log_in_as(context, account_name):
     Helper.create_page_object(context, LoginPage).login(account["username"], account["password"])
 
 
+@when("the customer logs in with the account of this run")
+def log_in_with_chosen_account(context):
+    log_in_as(context, context.account)
+
+
 @when("the customer logs out")
 def log_out(context):
     Helper.create_page_object(context, InventoryPage).logout()

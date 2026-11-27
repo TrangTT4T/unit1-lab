@@ -41,8 +41,8 @@ class Helper:
     def get_account(context, account_name):
         """Return the login (username, password) of one account named in a feature file.
 
-        "standard-user" and "locked-out-user" are the Swag Labs demo accounts from .env; the others
-        are made up for every call (Faker), so no account is written in a file that goes to GitHub.
+        "standard-user", "locked-out-user", "problem-user" ... are the Swag Labs demo accounts from .env;
+        the others are made up for every call (Faker), so no account is written in a file that goes to GitHub.
         """
         standard_user = context.accounts["standard-user"]
         made_up = {
