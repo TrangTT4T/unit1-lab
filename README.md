@@ -18,7 +18,8 @@ unit1-lab/
 │   └── environment.py          # hooks: browser per scenario, accounts from .env, screenshot on failure
 ├── dataset/products.json       # test data: the 6 products (id, price, description)
 ├── helper_utility/
-│   └── helpers.py              # Helper: by_locator(), products, accounts, made-up data (Faker)
+│   ├── helpers.py              # Helper: by_locator(), products, accounts, made-up data (Faker)
+│   └── pdf_receipt.py          # PdfReceipt: the downloaded order PDF read into fields (pypdf)
 ├── html_report.py              # readable HTML report
 └── reports/                    # generated report (not committed)
 ```
@@ -28,7 +29,7 @@ unit1-lab/
 | `login.feature` | `@secure_login` | High | log in, 5 rejected logins (unknown user, wrong password, locked-out user, missing username, missing password), log out |
 | `product.feature` | `@browse_catalog`, `@product_details` | High (sorting Medium) | the 6 products with description and price, 4 sort orders, product page |
 | `cart.feature` | `@add_to_cart`, `@update_cart` | Critical | add one, add several, add from the product page, remove in the cart, remove on the products page |
-| `checkout.feature` | `@checkout` | Critical | complete an order, item total / tax / total, 3 required fields |
+| `checkout.feature` | `@checkout` | Critical | complete an order, item total / tax / total, 3 required fields, the PDF receipt matches the order |
 
 ## Run
 
@@ -38,7 +39,7 @@ Requires **Python 3.12**: the version in `.python-version`.
 pip install -r requirements.txt
 cp .env.example .env                # fill in the demo accounts shown on https://www.saucedemo.com
 behave --dry-run                    # every step implemented
-behave                              # run all + write report: 30 scenarios
+behave                              # run all + write report: 32 scenarios
 behave -D headless=false            # run all with browser + write report
 behave --tags=@smoke                # smoke only: log in, add to cart, complete an order
 behave --tags=@checkout             # every scenario of feature checkout
@@ -49,11 +50,15 @@ behave -f allure_behave.formatter:AllureFormatter -o reports/allure-results -f p
 
 Without `.env`, every scenario is skipped and the run says which variables to set. No account is written in a file that goes to GitHub: the demo accounts come from `.env`, the wrong logins and the checkout customer are made up by Faker for every run.
 
+## PDF receipt
+
+The order-complete page has a **Generate PDF order** button. Chrome saves the download in an empty folder per scenario (`download.default_directory`, set in `tests/environment.py`); `CheckoutCompletePage.download_pdf_order()` clicks and waits until the PDF is fully written. `PdfReceipt` (`helper_utility/pdf_receipt.py`, pypdf) reads it into fields, and the scenario `The PDF receipt matches the order` compares them with the order: file name, one page, title, today's date, the customer's name and postal code, every product with its price from `products.json`, the item total, tax and total. The PDF's text is letter-spaced in places ("T ax", "T -Shirt"), so labels and names are compared without spaces.
+
 ## Other demo accounts
 
 Swag Labs has six demo accounts; four of them have defects on purpose, for practice. `behave -D account=<name>` (or `account` in `behave.ini`) makes `Given the customer is logged in` and the login smoke scenario use that account; its username goes in `.env` (see `.env.example`). The other login scenarios always use the standard and the locked-out accounts.
 
-Run on 2026-11-27 (30 scenarios each):
+Run on 2026-11-27, before the 2 PDF scenarios were added (30 scenarios each):
 
 | Account (`-D account=`) | Result | What the failing scenarios show |
 | --- | --- | --- |

@@ -7,8 +7,10 @@ import json
 import logging
 import os
 import re
-from pathlib import Path
+import shutil
 import sys
+import tempfile
+from pathlib import Path
 
 from dotenv import load_dotenv
 from selenium import webdriver
@@ -30,7 +32,7 @@ ACCOUNT_VARIABLES = {
 REQUIRED_ACCOUNTS = ("standard-user", "locked-out-user")  # used by the login scenarios whatever the account is
 
 
-def _make_driver(browser: str, headless: bool):
+def _make_driver(browser: str, headless: bool, download_dir: Path):
     if browser == "firefox":
         options = webdriver.FirefoxOptions()
         if headless:
@@ -48,6 +50,9 @@ def _make_driver(browser: str, headless: bool):
         "credentials_enable_service": False,
         "profile.password_manager_enabled": False,
         "profile.password_manager_leak_detection": False,
+        # Downloads (the PDF receipt) go to this scenario's own folder, without a "Save as" prompt.
+        "download.default_directory": str(download_dir),
+        "download.prompt_for_download": False,
     })
     if os.getenv("CI") or (hasattr(os, "geteuid") and os.geteuid() == 0):
         options.add_argument("--no-sandbox")  # needed in Docker/CI containers running as root
@@ -96,7 +101,8 @@ def before_scenario(context, scenario):
                       f"(copy .env.example; the values are on the Swag Labs login page)")
         return
     # One fresh browser per scenario = clean cookies and localStorage = logged out, empty cart (independence).
-    context.driver = _make_driver(context.browser_name, context.headless)
+    context.download_dir = Path(tempfile.mkdtemp(prefix="swag-downloads-"))  # an empty folder per scenario
+    context.driver = _make_driver(context.browser_name, context.headless, context.download_dir)
     context.driver.implicitly_wait(0)  # explicit waits only
 
 
@@ -117,3 +123,6 @@ def after_scenario(context, scenario):
     if driver:
         driver.quit()
         context.driver = None
+    if getattr(context, "download_dir", None):
+        shutil.rmtree(context.download_dir, ignore_errors=True)
+        context.download_dir = None
