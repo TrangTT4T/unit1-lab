@@ -4,4 +4,3 @@ behave-html-formatter==0.9.10
 allure-behave==2.15.0
 python-dotenv==1.0.1
 Faker==33.1.0
-pypdf==5.1.0
