@@ -8,19 +8,38 @@ This lab is the code of [ATEST03-unit1](https://github.com/TrangTT4T/ATEST03-uni
 
 ```text
 unit1-lab/
-├── behave.ini                  # userdata (base_url, browser), reports, default tags (not @known_defect)
+├── behave.ini                  # paths = TestSuites, reports, default tags (not @known_defect), -D env / account
+├── config/ENV_CONFIG.json      # environments: base_url, browser, headless, timeout, window size (behave -D env=local)
 ├── requirements.txt
 ├── .env.example                # the demo account variables; copy to .env (git ignores .env: never pushed)
-├── pages/                      # Selenium Page Objects: login, inventory (products), product, cart, 3 checkout pages
-├── tests/                      # everything behave runs
+├── Inputs/products.json        # test data: the 6 products (id, price, description)
+├── Pages/                      # Page Objects, one class per file, locators at the bottom of the class
+│   ├── Login/                  # login_page
+│   ├── Inventory/              # inventory_page (products list), product_page
+│   ├── Cart/                   # cart_page
+│   ├── Checkout/               # checkout_information / overview / complete
+│   ├── CommonPages/            # header (title, cart badge, cart icon), side_menu (logout, reset app state)
+│   └── shop.py                 # Shop: every page object of one scenario = context.shop
+├── selenium_wrapper/
+│   ├── base_page.py            # BasePage: open, find, click, type, waits, checks (open_page has @retry)
+│   ├── element_finder.py       # ElementFinder: locator string -> (By, criteria)
+│   ├── driver_factory.py       # DriverFactory: Chrome/Firefox, password manager off, CHROMEDRIVER_PATH
+│   └── env_config.py           # EnvConfig: reads config/ENV_CONFIG.json
+├── utilities/
+│   ├── Setting/                # CredentialsManager: demo accounts from .env
+│   ├── TestDataUtil/           # TestData: Inputs/ files, made-up logins and customers (Faker)
+│   ├── LoginStrategy/          # LoginStrategy: log in once, then reuse the cookie
+│   ├── Assertions/             # SoftAssert: every wrong value of a step in one failure
+│   ├── Decorators/             # @retry
+│   ├── Exceptions/             # FrameworkError, ConfigError, TestDataError, LoginStateError
+│   ├── enum/                   # Account, SortOption
+│   ├── converters/             # MoneyConverter: "$29.99" -> 29.99
+│   └── Reporting/              # html_report (readable HTML), allure_environment (environment.properties)
+├── TestSuites/                 # everything behave runs
 │   ├── features/               # Gherkin specs: login, product, cart, checkout
-│   ├── steps/                  # step definitions, one file per area
-│   └── environment.py          # hooks: browser per scenario, accounts from .env, screenshot on failure
-├── dataset/products.json       # test data: the 6 products (id, price, description)
-├── helper_utility/
-│   └── helpers.py              # Helper: by_locator(), products, accounts, made-up data (Faker)
-├── html_report.py              # readable HTML report
-└── reports/                    # generated report (not committed)
+│   ├── steps/                  # step definitions, one file per area, on context.shop
+│   └── environment.py          # hooks: settings, browser per scenario, context.shop, screenshot on failure
+└── reports/                    # generated reports (not committed)
 ```
 
 | Feature | Requirement tag | Risk | Scenarios |
@@ -44,10 +63,21 @@ behave --tags=@smoke                # smoke only: log in, add to cart, complete 
 behave --tags=@checkout             # every scenario of feature checkout
 behave --tags=@known_defect         # finding F1 only (fails until Swag Labs fixes it)
 behave -D account=problem-user      # the same scenarios as another demo account (see below)
+behave -D env=local                 # another environment of config/ENV_CONFIG.json
 behave -f allure_behave.formatter:AllureFormatter -o reports/allure-results -f progress     # Allure results, default is report html
 ```
 
 Without `.env`, every scenario is skipped and the run says which variables to set. No account is written in a file that goes to GitHub: the demo accounts come from `.env`, the wrong logins and the checkout customer are made up by Faker for every run.
+
+## Framework
+
+* **Settings** come from `config/ENV_CONFIG.json`: `behave -D env=local` picks another environment (default: the file's `default`), and `-D base_url=… / browser=… / headless=… / timeout=…` or the variables `BASE_URL`, `BROWSER`, `HEADLESS`, `ENV` override one value for a run. A wrong name stops the run with `ConfigError` and the valid names.
+* **Page objects per scenario:** `before_scenario` opens a new browser and builds `context.shop` (`Shop`): steps write `context.shop.cart.get_product_names()`, `context.shop.header.open_cart()`, `context.shop.menu.logout()`. The header and the side menu are shared by every page, so they are their own classes in `Pages/CommonPages/`.
+* **Log in once, then the cookie:** `Given the customer is logged in` goes through `LoginStrategy`. The first scenario logs in through the form and keeps the browser's cookies; the next scenarios add them to their new browser and open the products page directly (renewed after 9 minutes, because Swag Labs' cookie lasts 10). The cart is still empty in every scenario: it lives in the browser's localStorage, which a new browser does not have. The login scenarios themselves always use the form. The end of the run logs `Logins: 1 through the form, 23 from a saved cookie`.
+* **Test data:** products in `Inputs/products.json` (`TestData.product()` fails with `TestDataError` for an unknown name); accounts from `.env` (`CredentialsManager`); wrong logins and checkout customers made up by Faker. A typo in a sort option fails with the valid labels (`SortOption`).
+* **SoftAssert** in the steps that check several values (product card, product page): every wrong value shows in one failure instead of stopping at the first.
+* **@retry** on `open_page`: a page load that timed out is tried once more; assertions are never retried.
+* **Allure:** every run writes `reports/allure-results/environment.properties` (environment, base URL, browser, headless, account, Python), shown as "Environment" in the Allure report.
 
 ## Other demo accounts
 
@@ -65,7 +95,7 @@ Run on 2026-11-27 (30 scenarios each):
 
 An "error" is a step that ended in an exception (a timeout, an unexpected alert) rather than a failed assertion; behave counts it apart and the run still saves its screenshot.
 
-**Chrome's password manager is switched off** in `tests/environment.py`: after a login with the demo password, Chrome may open its "password found in a data breach" dialog, which silently swallows the next clicks (Logout, Continue …). Playwright's browsers have it off already.
+**Chrome's password manager is switched off** in `selenium_wrapper/driver_factory.py`: after a login with the demo password, Chrome may open its "password found in a data breach" dialog, which silently swallows the next clicks (Logout, Continue …). Playwright's browsers have it off already.
 
 ## Known defect
 
