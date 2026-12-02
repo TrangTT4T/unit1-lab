@@ -8,11 +8,11 @@ from utilities.TestDataUtil.test_data import TestData
 
 @then('the product "{name}" should be listed with its description and price')
 def verify_product_listed(context, name):
-    product = TestData.product(context.products, name)
+    product = TestData.get_product(context.products, name)
     text = context.shop.inventory.get_product_card_text(name)
     soft = SoftAssert()  # a wrong description and a wrong price are both reported
-    soft.check(product["description"] in text, f"Card of {name!r} does not show its description: {text!r}")
-    soft.check(product["price"] in text, f"Expected {product['price']} for {name}, card says: {text!r}")
+    soft.check_that(product["description"] in text, f"Card of {name!r} does not show its description: {text!r}")
+    soft.check_that(product["price"] in text, f"Expected {product['price']} for {name}, card says: {text!r}")
     soft.assert_all()
 
 
@@ -36,10 +36,10 @@ def verify_products_sorted(context, sort_by, order):
 
 @then('the product page should show "{name}" with its description and price')
 def verify_product_page(context, name):
-    product = TestData.product(context.products, name)
+    product = TestData.get_product(context.products, name)
     page = context.shop.product
     soft = SoftAssert()  # name, description and price: every wrong one in one failure
-    soft.equal(page.get_product_name(), name, "Name")
-    soft.equal(page.get_product_description(), product["description"], "Description")
-    soft.equal(page.get_product_price(), product["price"], "Price")
+    soft.check_equal(page.get_product_name(), name, "Name")
+    soft.check_equal(page.get_product_description(), product["description"], "Description")
+    soft.check_equal(page.get_product_price(), product["price"], "Price")
     soft.assert_all()

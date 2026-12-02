@@ -7,7 +7,7 @@ class CheckoutCompletePage(BasePage):
     ############################################################################
     # Confirmation methods
     ############################################################################
-    def get_confirmation_header(self) -> str:
+    def get_confirmation_message(self) -> str:
         """The confirmation heading, "Thank you for your order!"."""
         return self.get_element_text(self._complete_header)
 

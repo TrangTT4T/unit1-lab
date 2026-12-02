@@ -4,8 +4,6 @@ from pathlib import Path
 
 from faker import Faker
 
-from utilities.Exceptions.framework_exceptions import TestDataError
-
 INPUTS = Path(__file__).resolve().parents[2] / "Inputs"
 
 
@@ -17,26 +15,26 @@ class TestData:
     # Input file methods
     ############################################################################
     @staticmethod
-    def read(file_name: str) -> dict:
+    def read_input_file(file_name: str) -> dict:
         """The content of one JSON file in Inputs/, e.g. read("products.json")."""
         with open(INPUTS / file_name, encoding="utf-8") as fh:
             return json.load(fh)
 
     @classmethod
-    def products(cls) -> dict:
+    def all_products(cls) -> dict:
         """Every product of Inputs/products.json by name: id, price, description."""
-        return cls.read("products.json")["products"]
+        return cls.read_input_file("products.json")["products"]
 
     @staticmethod
-    def product(products: dict, name: str) -> dict:
+    def get_product(products: dict, name: str) -> dict:
         """The test data of the product ``name``; fails the step clearly when the name is not in the file."""
         try:
             return products[name]
         except KeyError:
-            raise TestDataError(f"Unknown product {name!r}: add it to Inputs/products.json")
+            raise LookupError(f"Unknown product {name!r}: add it to Inputs/products.json")
 
     @staticmethod
-    def split_names(names: str) -> list[str]:
+    def split_product_names(names: str) -> list[str]:
         """'Sauce Labs Backpack, Sauce Labs Onesie' (a cell of an Examples table) -> a list of names."""
         return [name.strip() for name in names.split(",") if name.strip()]
 
@@ -48,7 +46,7 @@ class TestData:
         return cls._faker.password(length=14, special_chars=True, digits=True, upper_case=True)
 
     @classmethod
-    def random_checkout_information(cls) -> dict:
+    def random_customer(cls) -> dict:
         """A made-up customer for the checkout form: first_name, last_name, postal_code."""
         return {
             "first_name": cls._faker.first_name(),

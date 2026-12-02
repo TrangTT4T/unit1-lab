@@ -12,10 +12,10 @@ class Header(BasePage):
         badges = self.find_elements(self._cart_badge)
         return int(badges[0].text) if badges else 0
 
-    def cart_badge_should_show(self, count: int):
+    def wait_until_cart_badge_shows(self, count: int):
         """Wait until the cart icon shows ``count`` (0: no badge)."""
         if count == 0:
-            self.wait_until(EC.invisibility_of_element_located(self._finder.by_locator(self._cart_badge)),
+            self.wait_until(EC.invisibility_of_element_located(self._finder.to_selenium_locator(self._cart_badge)),
                             "The cart badge is still shown")
         else:
             self.element_should_have_text(self._cart_badge, str(count))

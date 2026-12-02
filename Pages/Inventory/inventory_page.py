@@ -2,7 +2,6 @@ from selenium.common.exceptions import TimeoutException
 
 from selenium_wrapper.base_page import BasePage
 from utilities.converters.money_converter import MoneyConverter
-from utilities.Exceptions.framework_exceptions import LoginStateError
 
 
 class InventoryPage(BasePage):
@@ -11,20 +10,21 @@ class InventoryPage(BasePage):
     ############################################################################
     # Product list methods
     ############################################################################
-    def verify_products_page_is_open(self, timeout: int = 5):
-        """Wait for the products page; raise LoginStateError when the shop sent the browser to the login page."""
+    def is_products_page_open(self, timeout: int = 5) -> bool:
+        """Wait for the products page: False when the shop sent the browser to the login page instead."""
         try:
             self.wait_until_url_contains(self.path, timeout)
         except TimeoutException:
-            raise LoginStateError(f"The products page did not open (now {self.driver.current_url})")
+            return False
+        return True
 
     def get_product_names(self) -> list[str]:
         self.find_element(self._product_names)
-        return self.get_texts(self._product_names)
+        return self.get_all_texts(self._product_names)
 
     def get_product_prices(self) -> list[float]:
         self.find_element(self._product_prices)
-        return [MoneyConverter.to_float(price) for price in self.get_texts(self._product_prices)]
+        return [MoneyConverter.to_float(price) for price in self.get_all_texts(self._product_prices)]
 
     def get_product_card_text(self, product_name: str) -> str:
         """The text of one product card: name, description, price, button."""

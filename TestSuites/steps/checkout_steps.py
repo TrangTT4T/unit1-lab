@@ -10,19 +10,19 @@ def start_checkout(context, customer: dict):
     """Open the cart, click Checkout and fill in ``customer`` (first_name, last_name, postal_code)."""
     context.shop.header.open_cart()
     context.shop.cart.click_checkout()
-    context.shop.checkout_information.fill_information(
+    context.shop.checkout_information.fill_customer_information(
         customer["first_name"], customer["last_name"], customer["postal_code"])
 
 
 @when("the customer checks out as a new customer")
 def check_out_as_new_customer(context):
-    start_checkout(context, TestData.random_checkout_information())  # made up for every run
+    start_checkout(context, TestData.random_customer())  # made up for every run
     context.shop.checkout_overview.wait_until_url_contains(CheckoutOverviewPage.path)
 
 
 @when("the customer checks out without a {field}")
 def check_out_without_field(context, field):
-    customer = TestData.random_checkout_information()
+    customer = TestData.random_customer()
     customer[FORM_FIELDS[field]] = ""
     start_checkout(context, customer)
 
@@ -52,7 +52,7 @@ def verify_total(context, amount):
 
 @then('the confirmation "{text}" should be shown')
 def verify_confirmation(context, text):
-    actual = context.shop.checkout_complete.get_confirmation_header()
+    actual = context.shop.checkout_complete.get_confirmation_message()
     assert actual == text, f"Confirmation is {actual!r}, expected {text!r}"
 
 

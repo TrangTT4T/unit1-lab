@@ -10,7 +10,7 @@ class CartPage(BasePage):
     def get_product_names(self) -> list[str]:
         """The names of the products in the cart (empty list for an empty cart)."""
         self.find_element(self._cart_list)
-        return self.get_texts(self._item_names)
+        return self.get_all_texts(self._item_names)
 
     def remove_product_from_cart(self, product_name: str):
         self.click_element(self._remove_button.format(product_name))

@@ -19,7 +19,7 @@ class ElementFinder:
         "default": By.XPATH,
     }
 
-    def by_locator(self, locator: str) -> tuple[str, str]:
+    def to_selenium_locator(self, locator: str) -> tuple[str, str]:
         """Turn a locator string into what Selenium's find methods take.
 
         "//button" and "(//a)[1]" are XPath; "css=.title", "id: login-button" use the named strategy.

@@ -13,13 +13,13 @@ class DriverFactory:
         self.headless = headless
         self.window_size = window_size
 
-    def new_driver(self):
+    def start_browser(self):
         """Start a new browser with explicit waits only (implicit wait 0)."""
-        driver = self._new_firefox() if self.browser == "firefox" else self._new_chrome()
+        driver = self._start_firefox() if self.browser == "firefox" else self._start_chrome()
         driver.implicitly_wait(0)
         return driver
 
-    def _new_firefox(self):
+    def _start_firefox(self):
         options = webdriver.FirefoxOptions()
         if self.headless:
             options.add_argument("-headless")
@@ -28,7 +28,7 @@ class DriverFactory:
         options.add_argument(f"--height={height}")
         return webdriver.Firefox(options=options)
 
-    def _new_chrome(self):
+    def _start_chrome(self):
         options = webdriver.ChromeOptions()
         if self.headless:
             options.add_argument("--headless=new")

@@ -16,5 +16,5 @@ class Account(Enum):
         return "SWAG_USERNAME" if self is Account.STANDARD else f"SWAG_{self.name}_USERNAME"
 
     @classmethod
-    def names(cls) -> list[str]:
+    def all_names(cls) -> list[str]:
         return [account.value for account in cls]

@@ -56,7 +56,7 @@ class BasePage:
         :return: the WebElement
         """
         return self.wait_until(
-            EC.presence_of_element_located(self._finder.by_locator(locator)),
+            EC.presence_of_element_located(self._finder.to_selenium_locator(locator)),
             f"Element {locator!r} not found",
             timeout,
         )
@@ -66,7 +66,7 @@ class BasePage:
         :param locator: locator string
         :return: list of WebElements
         """
-        return self.driver.find_elements(*self._finder.by_locator(locator))
+        return self.driver.find_elements(*self._finder.to_selenium_locator(locator))
 
     def is_element_present(self, locator: str, driver=None) -> bool:
         return bool(self.find_elements(locator))
@@ -80,7 +80,7 @@ class BasePage:
         :param timeout: seconds; default is the page timeout
         """
         self.logger.info("Click %s", locator)
-        self.wait_until(EC.element_to_be_clickable(self._finder.by_locator(locator)),
+        self.wait_until(EC.element_to_be_clickable(self._finder.to_selenium_locator(locator)),
                         f"Element {locator!r} never became clickable", timeout).click()
 
     def type_text(self, locator: str, text: str, clear: bool = True, secret: bool = False):
@@ -118,18 +118,18 @@ class BasePage:
     def get_element_text(self, locator: str) -> str:
         """Waits until the element shows text."""
         return self.wait_until(
-            partial(self.first_match_text_if_shown, locator),
+            partial(self.text_of_first_match, locator),
             f"Element {locator!r} never showed any text",
         )
 
-    def first_match_text_if_shown(self, locator: str, driver=None) -> str | bool:
+    def text_of_first_match(self, locator: str, driver=None) -> str | bool:
         try:
             elements = self.find_elements(locator)
             return elements[0].text.strip() if elements else False
         except StaleElementReferenceException:
             return False
 
-    def get_texts(self, locator: str) -> list[str]:
+    def get_all_texts(self, locator: str) -> list[str]:
         """The text of every element matching ``locator``, in page order."""
         return [element.text.strip() for element in self.find_elements(locator)]
 
@@ -140,7 +140,7 @@ class BasePage:
         :return: True or False
         """
         try:
-            self.wait_until(EC.visibility_of_element_located(self._finder.by_locator(locator)), "", timeout)
+            self.wait_until(EC.visibility_of_element_located(self._finder.to_selenium_locator(locator)), "", timeout)
         except TimeoutException:
             self.logger.info("Element %s is not visible", locator)
             return False
@@ -156,10 +156,10 @@ class BasePage:
     def element_should_have_text(self, locator: str, text: str, error_msg: str | None = None):
         """Wait until the element's text is exactly ``text``."""
         try:
-            self.wait_until(partial(self.element_text_is, locator, text), "")
+            self.wait_until(partial(self.has_text, locator, text), "")
         except TimeoutException:
-            actual = self.first_match_text_if_shown(locator) or "<no element>"
+            actual = self.text_of_first_match(locator) or "<no element>"
             raise AssertionError(error_msg or f"Element {locator!r} shows {actual!r}, expected {text!r}")
 
-    def element_text_is(self, locator: str, text: str, driver=None) -> bool:
-        return self.first_match_text_if_shown(locator) == text
+    def has_text(self, locator: str, text: str, driver=None) -> bool:
+        return self.text_of_first_match(locator) == text

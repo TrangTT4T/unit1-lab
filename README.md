@@ -31,7 +31,6 @@ unit1-lab/
 │   ├── LoginStrategy/          # LoginStrategy: log in once, then reuse the cookie
 │   ├── Assertions/             # SoftAssert: every wrong value of a step in one failure
 │   ├── Decorators/             # @retry
-│   ├── Exceptions/             # FrameworkError, ConfigError, TestDataError, LoginStateError
 │   ├── enum/                   # Account, SortOption
 │   ├── converters/             # MoneyConverter: "$29.99" -> 29.99
 │   └── Reporting/              # html_report (readable HTML), allure_environment (environment.properties)
@@ -71,9 +70,9 @@ Without `.env`, every scenario is skipped and the run says which variables to se
 ## Framework
 
 * **Settings** come from `config/CONFIG.json` (the one site under test, Swag Labs): `-D base_url=… / browser=… / headless=… / timeout=…` or the variables `BASE_URL`, `BROWSER`, `HEADLESS` override one value for a run.
-* **Page objects per scenario:** `before_scenario` opens a new browser and builds `context.shop` (`Shop`): steps write `context.shop.cart.get_product_names()`, `context.shop.header.open_cart()`, `context.shop.menu.logout()`. The header and the side menu are shared by every page, so they are their own classes in `Pages/CommonPages/`.
+* **Page objects per scenario:** `before_scenario` opens a new browser and builds `context.shop` (`Shop`): steps write `context.shop.cart.get_product_names()`, `context.shop.header.open_cart()`, `context.shop.menu.log_out()`. The header and the side menu are shared by every page, so they are their own classes in `Pages/CommonPages/`.
 * **Log in once, then the cookie:** `Given the customer is logged in` goes through `LoginStrategy`. The first scenario logs in through the form and keeps the browser's cookies; the next scenarios add them to their new browser and open the products page directly (renewed after 9 minutes, because Swag Labs' cookie lasts 10). The cart is still empty in every scenario: it lives in the browser's localStorage, which a new browser does not have. The login scenarios themselves always use the form. The end of the run logs `Logins: 1 through the form, 23 from a saved cookie`.
-* **Test data:** products in `Inputs/products.json` (`TestData.product()` fails with `TestDataError` for an unknown name); accounts from `.env` (`CredentialsManager`); wrong logins and checkout customers made up by Faker. A typo in a sort option fails with the valid labels (`SortOption`).
+* **Test data:** products in `Inputs/products.json` (`TestData.get_product()` names the file to fix for an unknown product); accounts from `.env` (`CredentialsManager`); wrong logins and checkout customers made up by Faker. A typo in a sort option fails with the valid labels (`SortOption`).
 * **SoftAssert** in the steps that check several values (product card, product page): every wrong value shows in one failure instead of stopping at the first.
 * **@retry** on `open_page`: a page load that timed out is tried once more; assertions are never retried.
 * **Allure:** every run writes `reports/allure-results/environment.properties` (base URL, browser, headless, account, Python), shown as "Environment" in the Allure report.

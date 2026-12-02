@@ -6,8 +6,8 @@ from utilities.TestDataUtil.test_data import TestData
 @given('the customer has "{names}" in the cart')
 @when('the customer adds "{names}" to the cart')
 def add_products_to_cart(context, names):
-    for name in TestData.split_names(names):
-        TestData.product(context.products, name)
+    for name in TestData.split_product_names(names):
+        TestData.get_product(context.products, name)
         context.shop.inventory.add_product_to_cart(name)
 
 
@@ -34,7 +34,7 @@ def reset_app_state(context):
 
 @then("the cart badge should show {count:d}")
 def verify_cart_badge(context, count):
-    context.shop.header.cart_badge_should_show(count)
+    context.shop.header.wait_until_cart_badge_shows(count)
 
 
 @then('the button of "{name}" should say "{text}"')
@@ -46,6 +46,6 @@ def verify_cart_button_text(context, name, text):
 @then('the cart should list "{names}"')
 def verify_cart_lists(context, names):
     context.shop.header.open_cart()
-    expected = sorted(TestData.split_names(names))
+    expected = sorted(TestData.split_product_names(names))
     actual = sorted(context.shop.cart.get_product_names())
     assert actual == expected, f"The cart lists {actual}, expected {expected}"

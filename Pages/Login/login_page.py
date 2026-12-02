@@ -7,13 +7,13 @@ class LoginPage(BasePage):
     ############################################################################
     # Login methods
     ############################################################################
-    def login(self, username: str, password: str):
+    def log_in(self, username: str, password: str):
         self.type_text(self._username, username)
         self.type_text(self._password, password, secret=True)
         self.click_element(self._login_button)
 
-    def login_and_wait_for_products(self, username: str, password: str):
-        self.login(username, password)
+    def log_in_and_wait_for_products_page(self, username: str, password: str):
+        self.log_in(username, password)
         self.wait_until_url_contains("/inventory.html")
 
     def is_login_form_shown(self) -> bool:

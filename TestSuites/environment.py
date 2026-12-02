@@ -18,7 +18,6 @@ from Pages import Shop  # noqa: E402
 from selenium_wrapper.driver_factory import DriverFactory  # noqa: E402
 from selenium_wrapper.run_config import RunConfig  # noqa: E402
 from utilities.enum.account import Account  # noqa: E402
-from utilities.Exceptions.framework_exceptions import ConfigError  # noqa: E402
 from utilities.LoginStrategy.login_strategy import LoginStrategy  # noqa: E402
 from utilities.Reporting.allure_environment import write_environment_properties  # noqa: E402,E501
 from utilities.Reporting.html_report import install as install_html_report  # noqa: E402
@@ -40,13 +39,13 @@ def before_all(context):
     context.headless = config.get("headless", os.getenv("HEADLESS") or userdata.get("headless")).lower() == "true"
     context.timeout = int(config.get("timeout", userdata.get("timeout")))
     context.driver_factory = DriverFactory(context.browser_name, context.headless, config.get("window_size"))
-    context.products = TestData.products()  # same file in the Unit 2 repo
+    context.products = TestData.all_products()  # same file in the Unit 2 repo
     # The Swag Labs demo accounts live in .env (git ignores it): never in a file that goes to GitHub.
     context.credentials = CredentialsManager(ROOT / ".env")
     # The account the shopping scenarios log in as: behave -D account=problem-user (default standard-user)
     context.account = os.getenv("ACCOUNT") or userdata.get("account", Account.STANDARD.value)
-    if context.account not in Account.names():
-        raise ConfigError(f"Unknown account {context.account!r}: use one of {Account.names()}")
+    if context.account not in Account.all_names():
+        raise ValueError(f"Unknown account {context.account!r}: use one of {Account.all_names()}")
     context.missing_account_variables = context.credentials.missing_variables(REQUIRED_ACCOUNTS + [context.account])
     context.login_strategy = LoginStrategy()  # one form login per account, then its cookie
     SCREENSHOTS.mkdir(parents=True, exist_ok=True)
@@ -69,7 +68,7 @@ def before_scenario(context, scenario):
         return
     # One fresh browser per scenario = clean localStorage = empty cart (independence);
     # the login itself comes back from the saved cookie (LoginStrategy).
-    context.driver = context.driver_factory.new_driver()
+    context.driver = context.driver_factory.start_browser()
     context.shop = Shop(context.driver, context.base_url, context.timeout)
 
 

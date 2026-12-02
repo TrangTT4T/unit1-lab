@@ -6,14 +6,14 @@ class SoftAssert:
     def __init__(self):
         self.failures: list[str] = []
 
-    def check(self, condition: bool, message: str):
+    def check_that(self, condition: bool, message: str):
         """Note ``message`` when ``condition`` is false; the step goes on."""
         if not condition:
             self.failures.append(message)
 
-    def equal(self, actual, expected, label: str):
+    def check_equal(self, actual, expected, label: str):
         """Note a failure when ``actual`` differs from ``expected``."""
-        self.check(actual == expected, f"{label}: found {actual!r}, expected {expected!r}")
+        self.check_that(actual == expected, f"{label}: found {actual!r}, expected {expected!r}")
 
     def assert_all(self):
         """Fail with every noted failure, one per line."""

@@ -4,7 +4,6 @@ from pathlib import Path
 from dotenv import load_dotenv
 
 from utilities.enum.account import Account
-from utilities.Exceptions.framework_exceptions import TestDataError
 
 PASSWORD_VARIABLE = "SWAG_PASSWORD"
 
@@ -18,12 +17,12 @@ class CredentialsManager:
         load_dotenv(env_file)
         self.password = os.getenv(PASSWORD_VARIABLE, "")
 
-    def account(self, name: str) -> dict:
+    def get_account(self, name: str) -> dict:
         """{"username": ..., "password": ...} of the demo account ``name``, e.g. "problem-user"."""
         try:
             account = Account(name)
         except ValueError:
-            raise TestDataError(f"Unknown account {name!r}: use one of {Account.names()}")
+            raise ValueError(f"Unknown account {name!r}: use one of {Account.all_names()}")
         return {"username": os.getenv(account.username_variable, ""), "password": self.password}
 
     def missing_variables(self, names: list[str]) -> list[str]:

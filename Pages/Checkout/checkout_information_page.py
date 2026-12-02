@@ -7,7 +7,7 @@ class CheckoutInformationPage(BasePage):
     ############################################################################
     # Information form methods
     ############################################################################
-    def fill_information(self, first_name: str, last_name: str, postal_code: str):
+    def fill_customer_information(self, first_name: str, last_name: str, postal_code: str):
         """Type the three fields (an empty string leaves a field empty) and click Continue."""
         self.type_text(self._first_name, first_name)
         self.type_text(self._last_name, last_name)

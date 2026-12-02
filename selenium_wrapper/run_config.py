@@ -1,8 +1,6 @@
 import json
 from pathlib import Path
 
-from utilities.Exceptions.framework_exceptions import ConfigError
-
 CONFIG_FILE = Path(__file__).resolve().parents[1] / "config" / "CONFIG.json"
 
 
@@ -22,4 +20,4 @@ class RunConfig:
         try:
             return str(self._settings[key])
         except KeyError:
-            raise ConfigError(f"{CONFIG_FILE.name} has no setting {key!r}")
+            raise KeyError(f"{CONFIG_FILE.name} has no setting {key!r}") from None

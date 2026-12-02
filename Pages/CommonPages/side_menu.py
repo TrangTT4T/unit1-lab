@@ -5,13 +5,13 @@ class SideMenu(BasePage):
     ############################################################################
     # Menu methods
     ############################################################################
-    def logout(self):
+    def log_out(self):
         """Open the menu, click Logout and wait for the login page."""
         self.click_element(self._menu_button)
         self.click_element(self._logout_link)
-        self.wait_until(self.is_login_page_url, "Logout did not return to the login page")
+        self.wait_until(self.is_on_login_page, "Logout did not return to the login page")
 
-    def is_login_page_url(self, driver) -> bool:
+    def is_on_login_page(self, driver) -> bool:
         """True when the address is the root of the shop, where the login page is."""
         return driver.current_url.rstrip("/") == self.base_url
 
