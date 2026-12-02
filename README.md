@@ -8,8 +8,8 @@ This lab is the code of [ATEST03-unit1](https://github.com/TrangTT4T/ATEST03-uni
 
 ```text
 unit1-lab/
-├── behave.ini                  # paths = TestSuites, reports, default tags (not @known_defect), -D env / account
-├── config/ENV_CONFIG.json      # environments: base_url, browser, headless, timeout, window size (behave -D env=<name>)
+├── behave.ini                  # paths = TestSuites, reports, default tags (not @known_defect), -D account / headless / ...
+├── config/CONFIG.json          # run settings: base_url, browser, headless, timeout, window size
 ├── requirements.txt
 ├── .env.example                # the demo account variables; copy to .env (git ignores .env: never pushed)
 ├── Inputs/products.json        # test data: the 6 products (id, price, description)
@@ -24,7 +24,7 @@ unit1-lab/
 │   ├── base_page.py            # BasePage: open, find, click, type, waits, checks (open_page has @retry)
 │   ├── element_finder.py       # ElementFinder: locator string -> (By, criteria)
 │   ├── driver_factory.py       # DriverFactory: Chrome/Firefox, password manager off, CHROMEDRIVER_PATH
-│   └── env_config.py           # EnvConfig: reads config/ENV_CONFIG.json
+│   └── run_config.py           # RunConfig: reads config/CONFIG.json
 ├── utilities/
 │   ├── Setting/                # CredentialsManager: demo accounts from .env
 │   ├── TestDataUtil/           # TestData: Inputs/ files, made-up logins and customers (Faker)
@@ -70,13 +70,13 @@ Without `.env`, every scenario is skipped and the run says which variables to se
 
 ## Framework
 
-* **Settings** come from `config/ENV_CONFIG.json`: one environment today, `production`; to test another deployment add it to the file and run `behave -D env=<name>`, and `-D base_url=… / browser=… / headless=… / timeout=…` or the variables `BASE_URL`, `BROWSER`, `HEADLESS`, `ENV` override one value for a run. A wrong name stops the run with `ConfigError` and the valid names.
+* **Settings** come from `config/CONFIG.json` (the one site under test, Swag Labs): `-D base_url=… / browser=… / headless=… / timeout=…` or the variables `BASE_URL`, `BROWSER`, `HEADLESS` override one value for a run.
 * **Page objects per scenario:** `before_scenario` opens a new browser and builds `context.shop` (`Shop`): steps write `context.shop.cart.get_product_names()`, `context.shop.header.open_cart()`, `context.shop.menu.logout()`. The header and the side menu are shared by every page, so they are their own classes in `Pages/CommonPages/`.
 * **Log in once, then the cookie:** `Given the customer is logged in` goes through `LoginStrategy`. The first scenario logs in through the form and keeps the browser's cookies; the next scenarios add them to their new browser and open the products page directly (renewed after 9 minutes, because Swag Labs' cookie lasts 10). The cart is still empty in every scenario: it lives in the browser's localStorage, which a new browser does not have. The login scenarios themselves always use the form. The end of the run logs `Logins: 1 through the form, 23 from a saved cookie`.
 * **Test data:** products in `Inputs/products.json` (`TestData.product()` fails with `TestDataError` for an unknown name); accounts from `.env` (`CredentialsManager`); wrong logins and checkout customers made up by Faker. A typo in a sort option fails with the valid labels (`SortOption`).
 * **SoftAssert** in the steps that check several values (product card, product page): every wrong value shows in one failure instead of stopping at the first.
 * **@retry** on `open_page`: a page load that timed out is tried once more; assertions are never retried.
-* **Allure:** every run writes `reports/allure-results/environment.properties` (environment, base URL, browser, headless, account, Python), shown as "Environment" in the Allure report.
+* **Allure:** every run writes `reports/allure-results/environment.properties` (base URL, browser, headless, account, Python), shown as "Environment" in the Allure report.
 
 ## Other demo accounts
 

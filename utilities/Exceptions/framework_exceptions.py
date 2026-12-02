@@ -3,7 +3,7 @@ class FrameworkError(Exception):
 
 
 class ConfigError(FrameworkError):
-    """config/ENV_CONFIG.json or a -D option is wrong."""
+    """config/CONFIG.json or a -D option is wrong."""
 
 
 class TestDataError(FrameworkError):

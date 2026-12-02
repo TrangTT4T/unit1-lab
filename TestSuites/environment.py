@@ -16,7 +16,7 @@ sys.path.insert(0, str(ROOT))  # makes Pages/, selenium_wrapper/ and utilities/ 
 
 from Pages import Shop  # noqa: E402
 from selenium_wrapper.driver_factory import DriverFactory  # noqa: E402
-from selenium_wrapper.env_config import EnvConfig  # noqa: E402
+from selenium_wrapper.run_config import RunConfig  # noqa: E402
 from utilities.enum.account import Account  # noqa: E402
 from utilities.Exceptions.framework_exceptions import ConfigError  # noqa: E402
 from utilities.LoginStrategy.login_strategy import LoginStrategy  # noqa: E402
@@ -33,14 +33,13 @@ REQUIRED_ACCOUNTS = [Account.STANDARD.value, Account.LOCKED_OUT.value]  # the lo
 
 def before_all(context):
     userdata = context.config.userdata
-    # Settings: config/ENV_CONFIG.json (behave -D env=<name>), then -D key=value or an environment variable wins.
-    env = EnvConfig(os.getenv("ENV") or userdata.get("env"))
-    context.env_name = env.name
-    context.base_url = env.get("base_url", os.getenv("BASE_URL") or userdata.get("base_url"))
-    context.browser_name = env.get("browser", os.getenv("BROWSER") or userdata.get("browser"))
-    context.headless = env.get("headless", os.getenv("HEADLESS") or userdata.get("headless")).lower() == "true"
-    context.timeout = int(env.get("timeout", userdata.get("timeout")))
-    context.driver_factory = DriverFactory(context.browser_name, context.headless, env.get("window_size"))
+    # Settings: config/CONFIG.json, then -D key=value or an environment variable wins.
+    config = RunConfig()
+    context.base_url = config.get("base_url", os.getenv("BASE_URL") or userdata.get("base_url"))
+    context.browser_name = config.get("browser", os.getenv("BROWSER") or userdata.get("browser"))
+    context.headless = config.get("headless", os.getenv("HEADLESS") or userdata.get("headless")).lower() == "true"
+    context.timeout = int(config.get("timeout", userdata.get("timeout")))
+    context.driver_factory = DriverFactory(context.browser_name, context.headless, config.get("window_size"))
     context.products = TestData.products()  # same file in the Unit 2 repo
     # The Swag Labs demo accounts live in .env (git ignores it): never in a file that goes to GitHub.
     context.credentials = CredentialsManager(ROOT / ".env")
@@ -52,7 +51,7 @@ def before_all(context):
     context.login_strategy = LoginStrategy()  # one form login per account, then its cookie
     SCREENSHOTS.mkdir(parents=True, exist_ok=True)
     write_environment_properties(ALLURE_RESULTS, {
-        "Environment": context.env_name, "Base.URL": context.base_url, "Browser": context.browser_name,
+        "Base.URL": context.base_url, "Browser": context.browser_name,
         "Headless": context.headless, "Account": context.account, "Python": sys.version.split()[0],
     })
     # Page objects log every open/click/type and every timeout ("Element '...' not found").
@@ -95,7 +94,7 @@ def after_scenario(context, scenario):
 
 def after_all(context):
     strategy = getattr(context, "login_strategy", None)
-    if strategy is None:  # before_all stopped early, e.g. on a wrong -D env
+    if strategy is None:  # before_all stopped early, e.g. on a wrong -D account
         return
     logging.getLogger("LoginStrategy").info("Logins: %d through the form, %d from a saved cookie",
                                             strategy.form_logins, strategy.cookie_logins)
