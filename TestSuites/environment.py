@@ -33,7 +33,7 @@ REQUIRED_ACCOUNTS = [Account.STANDARD.value, Account.LOCKED_OUT.value]  # the lo
 
 def before_all(context):
     userdata = context.config.userdata
-    # Settings: config/ENV_CONFIG.json (behave -D env=local), then -D key=value or an environment variable wins.
+    # Settings: config/ENV_CONFIG.json (behave -D env=<name>), then -D key=value or an environment variable wins.
     env = EnvConfig(os.getenv("ENV") or userdata.get("env"))
     context.env_name = env.name
     context.base_url = env.get("base_url", os.getenv("BASE_URL") or userdata.get("base_url"))

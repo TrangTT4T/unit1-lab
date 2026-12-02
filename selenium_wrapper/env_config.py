@@ -25,7 +25,7 @@ class EnvConfig:
 
     @classmethod
     def names(cls) -> list[str]:
-        """Every environment name in the file, e.g. ["local", "production"]."""
+        """Every environment name in the file, e.g. ["production"]."""
         return sorted(cls.read_file()["environments"])
 
     def get(self, key: str, override: str | None = None) -> str:

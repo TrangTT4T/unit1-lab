@@ -9,7 +9,7 @@ This lab is the code of [ATEST03-unit1](https://github.com/TrangTT4T/ATEST03-uni
 ```text
 unit1-lab/
 ├── behave.ini                  # paths = TestSuites, reports, default tags (not @known_defect), -D env / account
-├── config/ENV_CONFIG.json      # environments: base_url, browser, headless, timeout, window size (behave -D env=local)
+├── config/ENV_CONFIG.json      # environments: base_url, browser, headless, timeout, window size (behave -D env=<name>)
 ├── requirements.txt
 ├── .env.example                # the demo account variables; copy to .env (git ignores .env: never pushed)
 ├── Inputs/products.json        # test data: the 6 products (id, price, description)
@@ -63,7 +63,6 @@ behave --tags=@smoke                # smoke only: log in, add to cart, complete 
 behave --tags=@checkout             # every scenario of feature checkout
 behave --tags=@known_defect         # finding F1 only (fails until Swag Labs fixes it)
 behave -D account=problem-user      # the same scenarios as another demo account (see below)
-behave -D env=local                 # another environment of config/ENV_CONFIG.json
 behave -f allure_behave.formatter:AllureFormatter -o reports/allure-results -f progress     # Allure results, default is report html
 ```
 
@@ -71,7 +70,7 @@ Without `.env`, every scenario is skipped and the run says which variables to se
 
 ## Framework
 
-* **Settings** come from `config/ENV_CONFIG.json`: `behave -D env=local` picks another environment (default: the file's `default`), and `-D base_url=… / browser=… / headless=… / timeout=…` or the variables `BASE_URL`, `BROWSER`, `HEADLESS`, `ENV` override one value for a run. A wrong name stops the run with `ConfigError` and the valid names.
+* **Settings** come from `config/ENV_CONFIG.json`: one environment today, `production`; to test another deployment add it to the file and run `behave -D env=<name>`, and `-D base_url=… / browser=… / headless=… / timeout=…` or the variables `BASE_URL`, `BROWSER`, `HEADLESS`, `ENV` override one value for a run. A wrong name stops the run with `ConfigError` and the valid names.
 * **Page objects per scenario:** `before_scenario` opens a new browser and builds `context.shop` (`Shop`): steps write `context.shop.cart.get_product_names()`, `context.shop.header.open_cart()`, `context.shop.menu.logout()`. The header and the side menu are shared by every page, so they are their own classes in `Pages/CommonPages/`.
 * **Log in once, then the cookie:** `Given the customer is logged in` goes through `LoginStrategy`. The first scenario logs in through the form and keeps the browser's cookies; the next scenarios add them to their new browser and open the products page directly (renewed after 9 minutes, because Swag Labs' cookie lasts 10). The cart is still empty in every scenario: it lives in the browser's localStorage, which a new browser does not have. The login scenarios themselves always use the form. The end of the run logs `Logins: 1 through the form, 23 from a saved cookie`.
 * **Test data:** products in `Inputs/products.json` (`TestData.product()` fails with `TestDataError` for an unknown name); accounts from `.env` (`CredentialsManager`); wrong logins and checkout customers made up by Faker. A typo in a sort option fails with the valid labels (`SortOption`).
